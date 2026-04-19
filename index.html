@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Leverages HR Evaluation Console</title>
+<style>
+  :root{
+    --bg:#0d1117;--panel:#151b24;--panel2:#1b2330;--line:#24304180;
+    --ink:#e6edf3;--sub:#8b949e;--mute:#6b7380;
+    --brand:#ff6b35;--brand2:#ffb199;
+    --ok:#3fb950;--warn:#d29922;--ng:#f85149;--info:#58a6ff;--grad:#a371f7;
+    --chipbg:#21262d;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Segoe UI","Hiragino Kaku Gothic ProN","Yu Gothic UI",sans-serif;font-size:13px}
+  a{color:var(--info);text-decoration:none;cursor:pointer}
+  button{font-family:inherit}
+  header{display:flex;align-items:center;gap:14px;padding:10px 18px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#11161f,#0d1117);position:sticky;top:0;z-index:20}
+  .logo{width:28px;height:28px;border-radius:6px;background:linear-gradient(135deg,var(--brand),#ff9a5a);display:grid;place-items:center;font-weight:900;color:#1a0b02}
+  header h1{font-size:15px;margin:0;letter-spacing:.04em}
+  header h1 small{color:var(--sub);font-weight:400;margin-left:8px}
+  .crumbs{margin-left:auto;color:var(--sub);font-size:12px}
+  .me{display:flex;align-items:center;gap:8px;padding:4px 10px;border:1px solid var(--line);border-radius:999px}
+  .me .av{width:22px;height:22px;border-radius:50%;background:#2d3748;display:grid;place-items:center;font-size:11px}
+  nav.tabs{display:flex;gap:2px;padding:0 18px;border-bottom:1px solid var(--line);background:#0f141c;overflow-x:auto;position:sticky;top:49px;z-index:19}
+  nav.tabs button{background:none;border:0;color:var(--sub);padding:10px 14px;font-size:12.5px;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+  nav.tabs button:hover{color:var(--ink)}
+  nav.tabs button.active{color:var(--ink);border-bottom-color:var(--brand)}
+  main{padding:14px 18px;display:block}
+  .page{display:none}
+  .page.active{display:block}
+  .layout3{display:grid;grid-template-columns:260px 1fr 320px;gap:14px}
+  .layout1{display:block}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+  .card h3{margin:0;padding:10px 12px;font-size:12px;color:var(--sub);letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .card h3 .act{color:var(--info);font-size:11px;cursor:pointer}
+  .card .body{padding:12px}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--chipbg);color:var(--ink);font-size:11px;border:1px solid var(--line)}
+  .pill.ok{background:#0f3f1f;color:#7ee787;border-color:#215c34}
+  .pill.warn{background:#3f2f0a;color:#f2cc60;border-color:#5a461a}
+  .pill.ng{background:#402028;color:#ff9aa2;border-color:#5a2a36}
+  .pill.info{background:#0c2d52;color:#79b8ff;border-color:#184c80}
+  .pill.brand{background:#3a1c0e;color:#ffb199;border-color:#6e3418}
+  .pill.grad{background:#231640;color:#d2b8ff;border-color:#3d2a66}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .kpi{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px}
+  .kpi .v{font-size:22px;font-weight:700;letter-spacing:.02em}
+  .kpi .l{color:var(--sub);font-size:11px}
+  .kpi .d{font-size:11px;margin-top:4px}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{color:var(--sub);font-weight:500;font-size:11px;background:#10151d;position:sticky;top:0}
+  tbody tr{cursor:pointer}
+  tbody tr:hover td{background:#121922}
+  .bar{height:6px;border-radius:3px;background:#202838;overflow:hidden;position:relative;min-width:60px}
+  .bar>span{display:block;height:100%;background:linear-gradient(90deg,var(--brand),#ffa373)}
+  .bar.ok>span{background:linear-gradient(90deg,#2ea043,#7ee787)}
+  .bar.ng>span{background:linear-gradient(90deg,#da3633,#ff9aa2)}
+  .bar.info>span{background:linear-gradient(90deg,#1f6feb,#79b8ff)}
+  .legend{display:flex;gap:10px;color:var(--sub);font-size:11px;margin-top:6px;flex-wrap:wrap}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px}
+  .ninebox{display:grid;grid-template-columns:60px repeat(3,1fr);grid-template-rows:auto repeat(3,80px) auto;gap:4px;font-size:11px}
+  .ninebox .cell{border:1px solid var(--line);border-radius:6px;padding:6px;position:relative;background:#121924}
+  .ninebox .cell b{display:block;font-size:10px;color:var(--sub);margin-bottom:4px}
+  .ninebox .tag{position:absolute;bottom:6px;right:6px;font-size:10px;color:var(--sub)}
+  .ninebox .ax{color:var(--sub);display:flex;align-items:center;justify-content:center;text-align:center}
+  .dotp{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--brand);color:#1a0b02;font-weight:700;font-size:10px;margin:1px 2px 0 0}
+  .dotp.g{background:#3fb950;color:#062d12}
+  .dotp.b{background:#58a6ff;color:#021a33}
+  .dotp.p{background:#a371f7;color:#180a33}
+  .tl{list-style:none;padding:0;margin:0}
+  .tl li{position:relative;padding:6px 0 10px 18px;border-left:1px dashed var(--line);margin-left:6px}
+  .tl li::before{content:"";position:absolute;left:-4px;top:10px;width:8px;height:8px;border-radius:50%;background:var(--brand)}
+  .tl time{color:var(--sub);font-size:11px;margin-right:6px}
+  details{border:1px solid var(--line);border-radius:8px;margin-bottom:8px;background:#121924}
+  details>summary{cursor:pointer;padding:8px 10px;font-size:12px;list-style:none}
+  details>summary::-webkit-details-marker{display:none}
+  details>.inner{padding:10px;border-top:1px solid var(--line)}
+  .toolbar{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);background:#10151d;border-radius:10px 10px 0 0;flex-wrap:wrap}
+  .toolbar input,.toolbar select{background:#0b0f16;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:5px 8px;font-size:12px}
+  .toolbar .sp{flex:1}
+  .btn{background:var(--brand);color:#1a0b02;border:0;padding:6px 10px;border-radius:6px;font-weight:700;font-size:12px;cursor:pointer}
+  .btn.g{background:#21262d;color:var(--ink);border:1px solid var(--line)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  footer{color:var(--mute);padding:10px 18px;border-top:1px solid var(--line);font-size:11px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  .mini{font-size:11px;color:var(--sub)}
+  .num{font-variant-numeric:tabular-nums}
+  .val-ok{color:#7ee787}.val-warn{color:#f2cc60}.val-ng{color:#ff9aa2}
+  text{fill:var(--sub);font-size:10px}
+
+  /* Modal */
+  .modal-bg{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;z-index:100}
+  .modal-bg.show{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(900px,94vw);max-height:90vh;overflow:auto;box-shadow:0 20px 80px #000a}
+  .modal header{position:sticky;top:0;background:#11161f;border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:10px}
+  .modal header h2{margin:0;font-size:15px}
+  .modal .body{padding:14px 16px}
+  .x{margin-left:auto;background:#21262d;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:4px 10px;cursor:pointer}
+
+  /* Toast */
+  #toast{position:fixed;bottom:20px;right:20px;background:#11161f;border:1px solid var(--brand);border-radius:8px;padding:10px 14px;font-size:12px;z-index:200;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;box-shadow:0 8px 30px #000a}
+  #toast.show{opacity:1;transform:none}
+
+  /* Share banner */
+  .banner{background:linear-gradient(90deg,#3a1c0e,#1a0b02);border:1px solid #6e3418;border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+  .banner input{flex:1;min-width:240px;background:#0b0f16;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:6px 8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px}
+
+  @media(max-width:1100px){
+    .layout3{grid-template-columns:1fr}
+    .grid4{grid-template-columns:repeat(2,1fr)}
+    .grid3{grid-template-columns:1fr}
+    .grid2{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">L</div>
+  <h1>Leverages HR Evaluation Console <small>2026 上期 / FY26H1 評価運用</small></h1>
+  <div class="crumbs" id="crumbs">HR Dept &gt; 評価運用 &gt; <b style="color:var(--ink)">ダッシュボード</b></div>
+  <div class="me"><span class="av">高</span>高橋 玲奈 / HRBP Lead</div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="dash" class="active">評価サマリ</button>
+  <button data-tab="list">対象者一覧</button>
+  <button data-tab="grade">グレード・昇降格</button>
+  <button data-tab="mbo">MBO / 目標管理</button>
+  <button data-tab="value">バリュー評価</button>
+  <button data-tab="f360">360度FB</button>
+  <button data-tab="one">1on1ログ</button>
+  <button data-tab="cal">キャリブレ</button>
+  <button data-tab="pay">報酬シミュ</button>
+  <button data-tab="settings">設定</button>
+</nav>
+
+<main>
+
+<!-- 共有バナー -->
+<div class="banner" id="shareBanner" style="margin:14px 18px 0">
+  <b style="color:var(--brand2)">🔗 共有:</b>
+  <span class="mini">このページのURLをコピーして送るだけ。フィルタ/タブ状態も URL に保存されます。</span>
+  <input id="shareUrl" readonly />
+  <button class="btn" id="copyBtn">URLコピー</button>
+  <button class="btn g" id="snapBtn">スナップショット保存</button>
+</div>
+
+<!-- ================== 評価サマリ ================== -->
+<div class="page active" id="page-dash" style="padding:14px 18px 0">
+<div class="layout3">
+
+<aside>
+  <div class="card">
+    <h3>評価サイクル <span class="pill brand">H1 進行中</span></h3>
+    <div class="body">
+      <div class="mini">FY2026 上期 (2025-10-01 〜 2026-03-31)</div>
+      <div style="margin:8px 0 4px"><div class="mini">進捗 68%</div><div class="bar"><span style="width:68%"></span></div></div>
+      <ul class="tl" style="margin-top:10px">
+        <li><time>10/01</time>目標設定 ✅</li>
+        <li><time>12/15</time>中間レビュー ✅</li>
+        <li><time>03/10</time>自己評価締切 <span class="pill warn">あと 7日</span></li>
+        <li><time>03/17</time>1次評価(上長)</li>
+        <li><time>03/24</time>2次評価(部門長)</li>
+        <li><time>03/28</time>キャリブレ会議</li>
+        <li><time>04/05</time>FB面談</li>
+        <li><time>04/15</time>昇降格・報酬確定</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>対象スコープ</h3>
+    <div class="body">
+      <div class="mini">部門</div>
+      <select id="scopeDept" style="width:100%;background:#0b0f16;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px;margin:4px 0 8px">
+        <option value="all">全社 (428名)</option>
+        <option value="レバテック">レバテック事業部</option>
+        <option value="レバウェル">レバウェル事業部</option>
+        <option value="キャリチケ">キャリアチケット</option>
+        <option value="HITOWA">ヒトコラボ/HITOWA</option>
+        <option value="マーケ">マーケ/PR本部</option>
+        <option value="HR">コーポレート/HR</option>
+      </select>
+      <div class="mini">グレード帯フィルタ</div>
+      <div id="gradePills" style="margin:4px 0 8px">
+        <span class="pill" data-g="G1">G1</span>
+        <span class="pill" data-g="G2">G2</span>
+        <span class="pill" data-g="G3">G3</span>
+        <span class="pill" data-g="G4">G4</span>
+        <span class="pill" data-g="G5">G5</span>
+        <span class="pill" data-g="M1">M1</span>
+        <span class="pill" data-g="M2">M2</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>アラート <span class="pill ng">12</span></h3>
+    <div class="body" style="padding:4px 0">
+      <div style="padding:8px 12px;border-bottom:1px solid var(--line)"><div><span class="pill ng">遅延</span> 自己評価未提出 <b>23名</b></div><div class="mini">レバテックCA G2 中心 / 一次上長:小林</div></div>
+      <div style="padding:8px 12px;border-bottom:1px solid var(--line)"><div><span class="pill warn">要確認</span> 1on1 4週間未実施 <b>8名</b></div><div class="mini">就業規則§14「月次1回」抵触リスク</div></div>
+      <div style="padding:8px 12px;border-bottom:1px solid var(--line)"><div><span class="pill warn">甘辛差</span> 一次評価 +0.6σ 偏差</div><div class="mini">レバテック第3G (GL:田辺)</div></div>
+      <div style="padding:8px 12px"><div><span class="pill info">要面談</span> 低評価3期連続 <b>2名</b></div><div class="mini">PIP検討 / 労務連携</div></div>
+    </div>
+  </div>
+</aside>
+
+<section>
+  <div class="grid4">
+    <div class="kpi"><div class="l">評価対象者</div><div class="v num" id="kTotal">428</div><div class="d mini">正社員のみ</div></div>
+    <div class="kpi"><div class="l">自己評価 提出率</div><div class="v num val-warn">87.4%</div><div class="d"><span class="val-ng">▼5.1pt</span> vs 前期</div></div>
+    <div class="kpi"><div class="l">一次評価 完了</div><div class="v num">62.1%</div><div class="d mini">266 / 428</div></div>
+    <div class="kpi"><div class="l">平均スコア(仮)</div><div class="v num">3.42 <span style="font-size:13px">/5</span></div><div class="d"><span class="val-ok">▲0.08</span> vs H2</div></div>
+  </div>
+
+  <div class="grid2" style="margin-top:12px">
+    <div class="card">
+      <h3>総合評価 分布 (素点)</h3>
+      <div class="body">
+        <svg viewBox="0 0 420 170" width="100%" height="170">
+          <line x1="30" y1="140" x2="410" y2="140" stroke="#2d3748"/>
+          <rect x="50"  y="120" width="40" height="20"  fill="#6b7380"/>
+          <rect x="100" y="95"  width="40" height="45"  fill="#58a6ff"/>
+          <rect x="150" y="55"  width="40" height="85"  fill="#79b8ff"/>
+          <rect x="200" y="30"  width="40" height="110" fill="#ff6b35"/>
+          <rect x="250" y="60"  width="40" height="80"  fill="#ffa373"/>
+          <rect x="300" y="100" width="40" height="40"  fill="#d29922"/>
+          <rect x="350" y="128" width="40" height="12"  fill="#f85149"/>
+          <g font-size="10">
+            <text x="70" y="155" text-anchor="middle">SS</text>
+            <text x="120" y="155" text-anchor="middle">S</text>
+            <text x="170" y="155" text-anchor="middle">A+</text>
+            <text x="220" y="155" text-anchor="middle">A</text>
+            <text x="270" y="155" text-anchor="middle">B</text>
+            <text x="320" y="155" text-anchor="middle">C</text>
+            <text x="370" y="155" text-anchor="middle">D</text>
+            <text x="70" y="115" text-anchor="middle" fill="#e6edf3">6</text>
+            <text x="120" y="90" text-anchor="middle" fill="#e6edf3">21</text>
+            <text x="170" y="50" text-anchor="middle" fill="#e6edf3">64</text>
+            <text x="220" y="25" text-anchor="middle" fill="#e6edf3">152</text>
+            <text x="270" y="55" text-anchor="middle" fill="#e6edf3">118</text>
+            <text x="320" y="95" text-anchor="middle" fill="#e6edf3">58</text>
+            <text x="370" y="123" text-anchor="middle" fill="#e6edf3">9</text>
+          </g>
+        </svg>
+        <div class="legend">
+          <span><span class="dot" style="background:#ff6b35"></span>中央値 A (35.5%)</span>
+          <span><span class="dot" style="background:#58a6ff"></span>上位 SS+S+A+ 21.3%</span>
+          <span><span class="dot" style="background:#f85149"></span>下位 C+D 15.7%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>9-Box (成果 × バリュー体現)</h3>
+      <div class="body">
+        <div class="ninebox">
+          <div></div><div class="ax">成果 低</div><div class="ax">成果 中</div><div class="ax">成果 高</div>
+          <div class="ax">体現 高</div>
+          <div class="cell"><b>Enigma</b><span class="dotp b">12</span><span class="tag">配置転換</span></div>
+          <div class="cell"><b>Core Player</b><span class="dotp">48</span><span class="dotp b">15</span></div>
+          <div class="cell" style="background:#1a2a1a"><b>Star</b><span class="dotp g">22</span><span class="dotp p">6</span><span class="tag">★昇格候補</span></div>
+          <div class="ax">体現 中</div>
+          <div class="cell"><b>Underperformer</b><span class="dotp">19</span></div>
+          <div class="cell"><b>Solid</b><span class="dotp">91</span></div>
+          <div class="cell"><b>High Performer</b><span class="dotp g">57</span></div>
+          <div class="ax">体現 低</div>
+          <div class="cell" style="background:#2a1a1a"><b>Risk</b><span class="dotp" style="background:#f85149;color:#fff">9</span></div>
+          <div class="cell"><b>Toxic High</b><span class="dotp">14</span><span class="tag">✕昇格不可</span></div>
+          <div class="cell"><b>Lone Wolf</b><span class="dotp">10</span></div>
+          <div></div><div></div><div></div><div></div>
+        </div>
+        <div class="mini" style="margin-top:8px">※バリュー低×成果高は「Toxic High」昇格不可。レバ原則「カルチャー優先」。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-top:12px">
+    <div class="card">
+      <h3>Leverages Way バリュー体現度</h3>
+      <div class="body">
+        <svg viewBox="0 0 400 260" style="width:100%;height:240px">
+          <g fill="none" stroke="#24304180">
+            <polygon points="200,30 350,110 310,230 90,230 50,110"/>
+            <polygon points="200,70 320,130 290,210 110,210 80,130"/>
+            <polygon points="200,110 290,150 270,190 130,190 110,150"/>
+            <polygon points="200,150 260,170 250,180 150,180 140,170"/>
+          </g>
+          <g font-size="11" fill="#e6edf3">
+            <text x="200" y="22" text-anchor="middle">顧客価値の最大化</text>
+            <text x="360" y="112">挑戦</text>
+            <text x="316" y="246">自立</text>
+            <text x="10" y="246">チームで勝つ</text>
+            <text x="0" y="112">圧倒的成長</text>
+          </g>
+          <polygon points="200,55 305,128 290,215 120,212 80,128" fill="rgba(255,107,53,.25)" stroke="#ff6b35" stroke-width="1.5"/>
+          <polygon points="200,35 340,115 305,225 100,225 60,115" fill="none" stroke="#79b8ff" stroke-width="1.2" stroke-dasharray="3 3"/>
+        </svg>
+        <div class="legend"><span><span class="dot" style="background:#ff6b35"></span>全社平均</span><span><span class="dot" style="background:#79b8ff"></span>トップ10%</span><span class="mini">上長50%/自己20%/ピア30%</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>部門別 評価進捗</h3>
+      <div class="body">
+        <table><thead><tr><th>部門</th><th>人数</th><th>自己</th><th>1次</th><th>2次</th></tr></thead>
+        <tbody id="deptTable"></tbody></table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<aside>
+  <div class="card">
+    <h3>評価制度スナップショット</h3>
+    <div class="body">
+      <table>
+        <tr><td class="mini">サイクル</td><td>半期 (4月/10月)</td></tr>
+        <tr><td class="mini">評価軸</td><td>MBO + バリュー</td></tr>
+        <tr><td class="mini">配点</td><td>MBO 60% / バリュー 40%</td></tr>
+        <tr><td class="mini">管理職</td><td>+ 組織貢献 20%</td></tr>
+        <tr><td class="mini">評語</td><td>7段階 SS〜D</td></tr>
+        <tr><td class="mini">分布ガイド</td><td>SS≤2% S≤7% C+D 10〜20%</td></tr>
+        <tr><td class="mini">キャリブレ</td><td>部門長+HRBP</td></tr>
+        <tr><td class="mini">異議申立</td><td>確定後14日以内</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Leverages Way</h3>
+    <div class="body">
+      <ol style="margin:0;padding-left:18px;line-height:1.8">
+        <li><b>顧客価値の最大化</b><div class="mini">Give First / 本質志向</div></li>
+        <li><b>圧倒的成長</b><div class="mini">1.5倍基準で目標設計</div></li>
+        <li><b>挑戦</b><div class="mini">試行数を評価</div></li>
+        <li><b>自立・主体性</b><div class="mini">言われる前に動く</div></li>
+        <li><b>チームで勝つ</b><div class="mini">他者貢献も加点</div></li>
+      </ol>
+    </div>
+  </div>
+  <div class="card">
+    <h3>操作ログ</h3>
+    <div class="body">
+      <ul class="tl" id="log" style="margin:0">
+        <li><time>10:42</time>高橋: キャリブレ案を部門長共有</li>
+        <li><time>10:15</time>小林: 一次評価12名 提出</li>
+        <li><time>09:50</time>SYS: 360°集計完了</li>
+        <li><time>09:02</time>山本: 昇格推薦3名 承認</li>
+      </ul>
+    </div>
+  </div>
+</aside>
+</div>
+</div>
+
+<!-- ================== 対象者一覧 ================== -->
+<div class="page" id="page-list" style="padding:14px 18px 0">
+  <div class="card">
+    <div class="toolbar">
+      <b style="font-size:12px">対象者ピボット</b>
+      <input id="q" placeholder="名前 / 社員ID で検索" />
+      <select id="fDept"><option value="">部門:すべて</option></select>
+      <select id="fGrade"><option value="">G:すべて</option><option>G1</option><option>G2</option><option>G3</option><option>G4</option><option>G5</option><option>M1</option><option>M2</option></select>
+      <select id="fRank"><option value="">評語:すべて</option><option>SS</option><option>S</option><option>A+</option><option>A</option><option>B</option><option>C</option><option>D</option></select>
+      <select id="fStatus"><option value="">状態:すべて</option><option>未提出</option><option>1次完</option><option>2次完</option><option>PIP</option><option>甘辛差</option></select>
+      <div class="sp"></div>
+      <span class="mini" id="cnt"></span>
+      <button class="btn g" id="csvBtn">CSV出力</button>
+      <button class="btn" id="sendCal">キャリブレ送信</button>
+    </div>
+    <div class="body" style="padding:0;max-height:65vh;overflow:auto">
+      <table><thead><tr>
+        <th><input type="checkbox" id="selAll"/></th>
+        <th>社員</th><th>部門/役割</th><th>G</th><th>入社</th>
+        <th>MBO</th><th>ﾊﾞﾘｭｰ</th><th>総合</th><th>9-Box</th><th>昇格判定</th><th>報酬Δ</th><th>状態</th>
+      </tr></thead><tbody id="empTbody"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- ================== グレード ================== -->
+<div class="page" id="page-grade" style="padding:14px 18px 0">
+<div class="grid2">
+  <div class="card"><h3>グレード & 給与レンジ</h3><div class="body" style="padding:0">
+    <table><thead><tr><th>G</th><th>役割</th><th>年収レンジ(万)</th><th>要件</th></tr></thead>
+    <tbody>
+      <tr><td><b>G1</b></td><td>新卒/ジュニア</td><td class="num">380〜460</td><td class="mini">業務遂行できる</td></tr>
+      <tr><td><b>G2</b></td><td>独り立ち</td><td class="num">450〜540</td><td class="mini">1人で案件を完結</td></tr>
+      <tr><td><b>G3</b></td><td>一人前</td><td class="num">520〜640</td><td class="mini">後輩指導開始</td></tr>
+      <tr><td><b>G4</b></td><td>エース</td><td class="num">620〜780</td><td class="mini">チームに波及効果</td></tr>
+      <tr><td><b>G5</b></td><td>リード</td><td class="num">760〜980</td><td class="mini">事業へ影響</td></tr>
+      <tr><td><b>M1</b></td><td>GL(係長)</td><td class="num">820〜1050</td><td class="mini">組織マネジメント</td></tr>
+      <tr><td><b>M2</b></td><td>マネジャー</td><td class="num">1000〜1350</td><td class="mini">事業単位のPL責任</td></tr>
+      <tr><td><b>M3</b></td><td>部長</td><td class="num">1300〜1800</td><td class="mini">複数事業責任</td></tr>
+      <tr><td><b>EX</b></td><td>執行役員</td><td class="num">1700〜</td><td class="mini">経営</td></tr>
+    </tbody></table>
+  </div></div>
+
+  <div class="card"><h3>昇降格 サマリ (今期案)</h3><div class="body">
+    <div class="grid3">
+      <div class="kpi"><div class="l">昇格推薦</div><div class="v num val-ok">38</div><div class="d mini">うち管理職 4</div></div>
+      <div class="kpi"><div class="l">据置</div><div class="v num">386</div><div class="d mini">90.2%</div></div>
+      <div class="kpi"><div class="l">降格</div><div class="v num val-ng">4</div><div class="d mini">D×2期連続</div></div>
+    </div>
+    <table style="margin-top:10px"><thead><tr><th>遷移</th><th>人数</th><th>基準</th></tr></thead><tbody>
+      <tr><td>G1→G2</td><td>12</td><td class="mini">試用完了+A以上</td></tr>
+      <tr><td>G2→G3</td><td>9</td><td class="mini">2期A+以上</td></tr>
+      <tr><td>G3→G4</td><td>7</td><td class="mini">MBO110%+後輩育成</td></tr>
+      <tr><td>G4→G5</td><td>6</td><td class="mini">事業波及+推薦</td></tr>
+      <tr><td>G5→M1</td><td>2</td><td class="mini">マネ研修修了</td></tr>
+      <tr><td>M1→M2</td><td>2</td><td class="mini">PL責任2期黒字</td></tr>
+      <tr><td>降格(G3→G2)</td><td class="val-ng">3</td><td class="mini">2期連続D</td></tr>
+      <tr><td>降格(G4→G3)</td><td class="val-ng">1</td><td class="mini">コンプラ違反</td></tr>
+    </tbody></table>
+  </div></div>
+</div>
+</div>
+
+<!-- ================== MBO ================== -->
+<div class="page" id="page-mbo" style="padding:14px 18px 0">
+  <div class="card"><h3>MBO 運用状況</h3><div class="body">
+    <div class="grid4">
+      <div class="kpi"><div class="l">目標設定率</div><div class="v num val-ok">98.1%</div></div>
+      <div class="kpi"><div class="l">平均目標数</div><div class="v num">4.2</div><div class="d mini">重み100%</div></div>
+      <div class="kpi"><div class="l">中間レビュー実施</div><div class="v num">94%</div></div>
+      <div class="kpi"><div class="l">平均達成率</div><div class="v num val-ok">108%</div></div>
+    </div>
+    <details open style="margin-top:12px"><summary><b>MBO 設計ガイドライン (レバ流)</b></summary><div class="inner">
+      <ul style="line-height:1.8;margin:0;padding-left:18px">
+        <li><b>KGI/KPIは必ず数値で</b> — 「頑張る」はNG、計測可能化</li>
+        <li><b>1.5倍基準</b> — "確実に達成"ではなく"圧倒的成長"を促す高さ</li>
+        <li><b>個人KPI×組織KPI</b> — 個人だけの勝ちは評価しない</li>
+        <li><b>挑戦枠</b> — 失敗してもマイナスにしない枠を1つ入れる</li>
+        <li><b>重みづけ合計100%</b> — 3〜6項目を推奨</li>
+      </ul>
+    </div></details>
+  </div></div>
+</div>
+
+<!-- ================== バリュー ================== -->
+<div class="page" id="page-value" style="padding:14px 18px 0">
+  <div class="card"><h3>Leverages Way 評価項目</h3><div class="body" style="padding:0">
+    <table><thead><tr><th>バリュー</th><th>行動指標(BARS)</th><th>全社平均</th><th>配点</th></tr></thead><tbody>
+      <tr><td><b>顧客価値の最大化</b></td><td class="mini">顧客の真課題を言語化し、期待を超える提案ができたか</td><td><div class="bar"><span style="width:82%"></span></div></td><td>25%</td></tr>
+      <tr><td><b>圧倒的成長</b></td><td class="mini">前期比での成長量と学習速度。自己開示と改善</td><td><div class="bar"><span style="width:75%"></span></div></td><td>20%</td></tr>
+      <tr><td><b>挑戦</b></td><td class="mini">新規領域への打席数、失敗後のリカバリ</td><td><div class="bar"><span style="width:68%"></span></div></td><td>20%</td></tr>
+      <tr><td><b>自立・主体性</b></td><td class="mini">指示前に動けたか、課題設定の範囲</td><td><div class="bar"><span style="width:78%"></span></div></td><td>15%</td></tr>
+      <tr><td><b>チームで勝つ</b></td><td class="mini">他者への貢献、情報の Give、越境協働</td><td><div class="bar"><span style="width:84%"></span></div></td><td>20%</td></tr>
+    </tbody></table>
+  </div></div>
+</div>
+
+<!-- ================== 360 ================== -->
+<div class="page" id="page-f360" style="padding:14px 18px 0">
+  <div class="card"><h3>360°フィードバック 集計</h3><div class="body">
+    <div class="grid3"><div class="kpi"><div class="l">回答率</div><div class="v num val-ok">91%</div></div>
+    <div class="kpi"><div class="l">1人あたり回答者</div><div class="v num">6.2</div></div>
+    <div class="kpi"><div class="l">ポジ/ネガ比</div><div class="v num">4.3:1</div></div></div>
+    <div class="mini" style="margin-top:10px">※ 匿名・3名以下は集計非表示。逆評価(部下→上司)も対象。</div>
+  </div></div>
+</div>
+
+<!-- ================== 1on1 ================== -->
+<div class="page" id="page-one" style="padding:14px 18px 0">
+  <div class="card"><h3>1on1 実施ログ</h3><div class="body">
+    <div class="grid4">
+      <div class="kpi"><div class="l">月次実施率</div><div class="v num val-ok">93%</div></div>
+      <div class="kpi"><div class="l">平均頻度</div><div class="v num">隔週</div></div>
+      <div class="kpi"><div class="l">未実施アラート</div><div class="v num val-warn">8</div></div>
+      <div class="kpi"><div class="l">ログ記入率</div><div class="v num">76%</div></div>
+    </div>
+    <table style="margin-top:10px"><thead><tr><th>上長</th><th>配下</th><th>実施率</th><th>最終</th></tr></thead><tbody>
+      <tr><td>小林 (GL)</td><td>12名</td><td><div class="bar ok"><span style="width:100%"></span></div></td><td>03/14</td></tr>
+      <tr><td>田辺 (GL)</td><td>8名</td><td><div class="bar"><span style="width:60%"></span></div></td><td>02/21</td></tr>
+      <tr><td>山本 (M2)</td><td>14名</td><td><div class="bar ok"><span style="width:92%"></span></div></td><td>03/10</td></tr>
+    </tbody></table>
+  </div></div>
+</div>
+
+<!-- ================== キャリブレ ================== -->
+<div class="page" id="page-cal" style="padding:14px 18px 0">
+  <div class="card"><h3>キャリブレーション 調整ログ <span class="pill info">第3回 03/28</span></h3><div class="body" style="padding:0">
+    <table><thead><tr><th>議題</th><th>対象</th><th>一次</th><th>調整後</th><th>理由</th><th>承認</th></tr></thead>
+    <tbody id="calTbody">
+      <tr><td>高評価過多</td><td>レバテック第1G</td><td>S+SS=38%</td><td class="val-ok">22%</td><td>相対配分ガイドへ</td><td><button class="btn g" data-ap>承認</button></td></tr>
+      <tr><td>甘辛補正</td><td>GL田辺 配下8名</td><td>3.82</td><td>3.45</td><td>+0.6σ偏差 下方補正</td><td><button class="btn g" data-ap>承認</button></td></tr>
+      <tr><td>Toxic High</td><td>Chen, W.</td><td>A (4.10)</td><td>A (3.79)</td><td>バリュー係数 再計算</td><td><button class="btn g" data-ap>承認</button></td></tr>
+      <tr><td>配置転換</td><td>松本 健</td><td>C</td><td>C+PIP</td><td>企画寄り志向 → PIP後異動</td><td><button class="btn g" data-ap>承認</button></td></tr>
+      <tr><td>SS枠確認</td><td>マーケ山田</td><td>SS</td><td>SS維持</td><td>全社2%枠内</td><td><button class="btn g" data-ap>承認</button></td></tr>
+    </tbody></table>
+  </div></div>
+</div>
+
+<!-- ================== 報酬 ================== -->
+<div class="page" id="page-pay" style="padding:14px 18px 0">
+  <div class="card"><h3>報酬シミュレーション</h3><div class="body">
+    <div class="toolbar" style="border-radius:8px;border:1px solid var(--line);margin-bottom:10px">
+      <label>賞与プール(月)<input id="pBonus" type="number" value="4.2" step="0.1" style="width:70px"/></label>
+      <label>昇給係数<input id="pMul" type="number" value="1.0" step="0.1" style="width:60px"/></label>
+      <button class="btn" id="reCalc">再計算</button>
+      <div class="sp"></div><span class="mini" id="payTotal"></span>
+    </div>
+    <table><thead><tr><th>評語</th><th>昇給率</th><th>賞与係数</th><th>人数</th><th>月額Δ</th></tr></thead>
+    <tbody id="payT"></tbody></table>
+  </div></div>
+</div>
+
+<!-- ================== 設定 ================== -->
+<div class="page" id="page-settings" style="padding:14px 18px 0">
+  <div class="card"><h3>評価運用 設定</h3><div class="body">
+    <div class="grid2">
+      <div>
+        <b>評価ウェイト</b>
+        <div style="margin:8px 0"><label>MBO <input type="range" min="0" max="100" value="60" id="wMBO"/> <span id="wMBOv">60</span>%</label></div>
+        <div><label>バリュー <input type="range" min="0" max="100" value="40" id="wVal"/> <span id="wValv">40</span>%</label></div>
+        <div class="mini">合計 <span id="wSum">100</span>%</div>
+      </div>
+      <div>
+        <b>相対分布 上限</b>
+        <table><tr><td>SS</td><td>≤ 2%</td></tr><tr><td>S</td><td>≤ 7%</td></tr><tr><td>A+</td><td>≤ 20%</td></tr><tr><td>C+D</td><td>10〜20%</td></tr></table>
+      </div>
+    </div>
+  </div></div>
+</div>
+
+</main>
+
+<footer>
+  <div>© Leverages HR Evaluation Console / Prototype - 人事関係者限</div>
+  <div>Data asof <span id="asof"></span>  |  v2.0.0</div>
+</footer>
+
+<!-- Modal -->
+<div class="modal-bg" id="modal"><div class="modal">
+  <header><h2 id="mTitle"></h2><button class="x" onclick="closeModal()">閉じる</button></header>
+  <div class="body" id="mBody"></div>
+</div></div>
+
+<div id="toast"></div>
+
+<script>
+// ================= データ =================
+const EMPS = [
+  {id:"10842",name:"佐藤 拓也",dept:"レバテック",role:"CA・第1G",g:"G4",join:"2021/04",mbo:4.3,val:4.6,sum:4.45,rank:"S",box:"Star",promo:"G5昇格推薦",pay:"+12.0%",status:"キャリブレ送付済"},
+  {id:"11204",name:"井上 美咲",dept:"レバウェル",role:"RA・第2G",g:"G3",join:"2022/10",mbo:3.8,val:4.0,sum:3.88,rank:"A+",box:"High",promo:"据置/昇給",pay:"+5.5%",status:"1次完"},
+  {id:"09521",name:"田辺 徹",dept:"レバテック",role:"GL(M1)",g:"M1",join:"2018/04",mbo:3.2,val:3.1,sum:3.15,rank:"B",box:"Solid",promo:"要観察",pay:"+1.0%",status:"甘辛差"},
+  {id:"12045",name:"松本 健",dept:"キャリチケ",role:"CA",g:"G2",join:"2024/04",mbo:2.4,val:3.0,sum:2.58,rank:"C",box:"Under",promo:"PIP 3ヶ月",pay:"±0%",status:"PIP"},
+  {id:"12890",name:"Chen, Wei",dept:"レバテック",role:"SRE",g:"G4",join:"2023/07",mbo:4.1,val:3.4,sum:3.79,rank:"A",box:"Toxic High",promo:"昇格不可",pay:"+3.0%",status:"面談要"},
+  {id:"08311",name:"山田 花子",dept:"マーケ",role:"マネジャー",g:"M2",join:"2016/04",mbo:4.5,val:4.8,sum:4.62,rank:"SS",box:"Star",promo:"部長推薦",pay:"+18.0%",status:"2次完"},
+  {id:"13400",name:"鈴木 一郎",dept:"レバウェル",role:"CA新卒",g:"G1",join:"2025/04",mbo:3.5,val:4.2,sum:3.71,rank:"A",box:"Core",promo:"G2昇格(標準)",pay:"+8.0%",status:"未提出"},
+  {id:"09988",name:"高田 奈々",dept:"HITOWA",role:"法人営業",g:"G3",join:"2020/10",mbo:2.9,val:2.6,sum:2.77,rank:"D",box:"Risk",promo:"降格検討 G2",pay:"-3.0%",status:"3期連続低"},
+  {id:"10011",name:"中村 悠",dept:"レバテック",role:"CA・第2G",g:"G3",join:"2022/04",mbo:3.9,val:3.8,sum:3.86,rank:"A+",box:"Solid",promo:"据置",pay:"+4.0%",status:"1次完"},
+  {id:"11555",name:"藤井 拓",dept:"キャリチケ",role:"CA",g:"G2",join:"2023/04",mbo:4.2,val:4.3,sum:4.24,rank:"S",box:"Star",promo:"G3推薦",pay:"+9.0%",status:"1次完"},
+  {id:"09112",name:"大西 結",dept:"レバウェル",role:"GL",g:"M1",join:"2019/10",mbo:3.6,val:3.9,sum:3.72,rank:"A",box:"Core",promo:"据置",pay:"+3.5%",status:"2次完"},
+  {id:"13088",name:"林 健一",dept:"HR",role:"HRBP",g:"G4",join:"2020/04",mbo:4.0,val:4.5,sum:4.20,rank:"S",box:"Star",promo:"G5推薦",pay:"+10.0%",status:"2次完"},
+];
+const DEPTS={"レバテック":186,"レバウェル":104,"キャリチケ":62,"HITOWA":38,"マーケ":22,"HR":16};
+const PAY=[
+  {rank:"SS",up:"+15〜20%",bo:"×2.0",n:6,d:1.1},
+  {rank:"S",up:"+8〜12%",bo:"×1.5",n:21,d:2.4},
+  {rank:"A+",up:"+5〜8%",bo:"×1.2",n:64,d:3.0},
+  {rank:"A",up:"+2〜5%",bo:"×1.0",n:152,d:2.1},
+  {rank:"B",up:"0〜+2%",bo:"×0.8",n:118,d:0.3},
+  {rank:"C",up:"±0%",bo:"×0.5",n:58,d:0},
+  {rank:"D",up:"-3〜-5%",bo:"×0",n:9,d:-0.5},
+];
+const DEPTPROG=[
+  ["レバテック",186,92,71,24],["レバウェル",104,88,55,12],
+  ["キャリチケ",62,95,79,40],["HITOWA",38,76,44,5],
+  ["マーケ",22,100,91,68],["HR",16,100,100,87]
+];
+
+// ================= Util =================
+const $=q=>document.querySelector(q);
+const $$=q=>document.querySelectorAll(q);
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._);t._=setTimeout(()=>t.classList.remove("show"),2200)}
+
+// ================= タブ =================
+function switchTab(tab){
+  $$(".page").forEach(p=>p.classList.remove("active"));
+  $("#page-"+tab).classList.add("active");
+  $$("#tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+  const label=$(`#tabs button[data-tab="${tab}"]`).textContent;
+  $("#crumbs").innerHTML=`HR Dept &gt; 評価運用 &gt; <b style="color:var(--ink)">${label}</b>`;
+  updateUrl({tab});
+}
+$("#tabs").addEventListener("click",e=>{if(e.target.dataset.tab)switchTab(e.target.dataset.tab)});
+
+// ================= URL状態 (共有) =================
+function getState(){
+  const u=new URL(location.href);
+  return Object.fromEntries(u.searchParams.entries());
+}
+function updateUrl(patch){
+  const u=new URL(location.href);
+  Object.entries(patch).forEach(([k,v])=>{
+    if(v===""||v==null)u.searchParams.delete(k);else u.searchParams.set(k,v);
+  });
+  history.replaceState(null,"",u);
+  $("#shareUrl").value=location.href;
+}
+$("#copyBtn").onclick=async()=>{
+  try{await navigator.clipboard.writeText(location.href);toast("URLをコピーしました。メール/Slackで共有できます")}
+  catch(e){$("#shareUrl").select();document.execCommand("copy");toast("URLをコピーしました")}
+};
+$("#snapBtn").onclick=()=>{
+  const blob=new Blob([document.documentElement.outerHTML],{type:"text/html"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download=`hr-snapshot-${new Date().toISOString().slice(0,10)}.html`;a.click();
+  toast("スナップショットHTMLを保存しました");
+};
+
+// ================= 部門プログレス =================
+function renderDept(){
+  $("#deptTable").innerHTML=DEPTPROG.map(([d,n,a,b,c])=>`
+    <tr><td>${d}</td><td class="num">${n}</td>
+    <td><div class="bar ok"><span style="width:${a}%"></span></div></td>
+    <td><div class="bar"><span style="width:${b}%"></span></div></td>
+    <td><div class="bar info"><span style="width:${c}%"></span></div></td></tr>`).join("");
+}
+
+// ================= 従業員テーブル =================
+function empRow(e){
+  const boxCls=e.box==="Star"?"grad":e.box==="Toxic High"||e.box==="Risk"?"ng":e.box==="High"?"ok":"";
+  const payCls=e.pay.startsWith("+")?"val-ok":e.pay.startsWith("-")?"val-ng":"";
+  const stCls={"未提出":"info","PIP":"ng","甘辛差":"warn","面談要":"warn","3期連続低":"ng","2次完":"ok","1次完":"ok","キャリブレ送付済":"ok"}[e.status]||"";
+  return `<tr data-id="${e.id}">
+    <td onclick="event.stopPropagation()"><input type="checkbox"/></td>
+    <td><b>${e.name}</b><div class="mini">#EMP-${e.id}</div></td>
+    <td>${e.dept}<div class="mini">${e.role}</div></td>
+    <td><span class="pill ${["G4","G5","M1","M2"].includes(e.g)?"brand":""}">${e.g}</span></td>
+    <td class="mini">${e.join}</td>
+    <td class="num">${e.mbo}</td><td class="num">${e.val}</td>
+    <td class="num"><b>${e.rank}</b> (${e.sum})</td>
+    <td><span class="pill ${boxCls}">${e.box}</span></td>
+    <td><span class="pill ${e.promo.includes("不可")||e.promo.includes("降格")||e.promo.includes("PIP")?"ng":e.promo.includes("推薦")||e.promo.includes("昇格")?"ok":"info"}">${e.promo}</span></td>
+    <td class="${payCls}">${e.pay}</td>
+    <td><span class="pill ${stCls}">${e.status}</span></td>
+  </tr>`;
+}
+function renderEmps(){
+  const q=($("#q").value||"").toLowerCase();
+  const d=$("#fDept").value,g=$("#fGrade").value,r=$("#fRank").value,s=$("#fStatus").value;
+  const rows=EMPS.filter(e=>{
+    if(q&&!(`${e.name} ${e.id}`.toLowerCase().includes(q)))return false;
+    if(d&&e.dept!==d)return false;
+    if(g&&e.g!==g)return false;
+    if(r&&e.rank!==r)return false;
+    if(s&&!e.status.includes(s))return false;
+    return true;
+  });
+  $("#empTbody").innerHTML=rows.map(empRow).join("");
+  $("#cnt").textContent=`${rows.length} / ${EMPS.length} 名`;
+  updateUrl({q,d,g,r,s});
+}
+["q","fDept","fGrade","fRank","fStatus"].forEach(id=>$("#"+id).addEventListener("input",renderEmps));
+$("#fDept").innerHTML='<option value="">部門:すべて</option>'+Object.keys(DEPTS).map(d=>`<option>${d}</option>`).join("");
+
+// 行クリック→モーダル
+document.addEventListener("click",e=>{
+  const tr=e.target.closest("#empTbody tr");if(!tr)return;
+  const emp=EMPS.find(x=>x.id===tr.dataset.id);if(emp)openEmp(emp);
+});
+function openEmp(e){
+  $("#mTitle").innerHTML=`${e.name} <span class="mini">#EMP-${e.id}</span> <span class="pill brand" style="margin-left:8px">${e.g}</span> <span class="pill">${e.dept}</span>`;
+  $("#mBody").innerHTML=`
+    <div class="grid3">
+      <div class="kpi"><div class="l">MBO達成</div><div class="v num val-ok">${Math.round(e.mbo*28)}%</div></div>
+      <div class="kpi"><div class="l">バリュー360°</div><div class="v num">${e.val}</div></div>
+      <div class="kpi"><div class="l">総合評語</div><div class="v"><b>${e.rank}</b> <span class="mini">(${e.sum})</span></div></div>
+    </div>
+    <details open style="margin-top:12px"><summary><b>MBO 内訳</b></summary><div class="inner">
+      <table><thead><tr><th>目標</th><th>重み</th><th>実績</th><th>評点</th></tr></thead><tbody>
+      <tr><td>新規決定数</td><td>30%</td><td class="val-ok">${Math.round(e.mbo*30)}%</td><td>${Math.min(5,Math.round(e.mbo))}</td></tr>
+      <tr><td>稼働率</td><td>20%</td><td>${Math.round(e.mbo*22)}%</td><td>${Math.min(5,Math.round(e.mbo))}</td></tr>
+      <tr><td>新規開拓</td><td>20%</td><td>${Math.round(e.mbo*24)}%</td><td>${Math.min(5,Math.round(e.mbo))}</td></tr>
+      <tr><td>後進育成</td><td>15%</td><td>${e.mbo>=4?"完了+":"進行中"}</td><td>${Math.min(5,Math.round(e.mbo))}</td></tr>
+      <tr><td>業務改善</td><td>15%</td><td>${e.mbo>=4?"全社展開":"提案のみ"}</td><td>${Math.min(5,Math.round(e.mbo))}</td></tr>
+      </tbody></table></div></details>
+    <details open><summary><b>昇格判定</b></summary><div class="inner">
+      <div>現判定: <span class="pill ${e.promo.includes("不可")||e.promo.includes("降格")?"ng":e.promo.includes("推薦")?"ok":"info"}">${e.promo}</span></div>
+      <div style="margin-top:8px">報酬Δ: <b>${e.pay}</b> / 状態: <span class="pill">${e.status}</span></div>
+    </div></details>
+    <details><summary><b>360° ピアFB</b></summary><div class="inner">
+      <blockquote style="border-left:2px solid var(--brand);padding:4px 10px;margin:6px 0">数字が苦しい時に"チームで勝つ"を体現。後輩の決定を優先した。</blockquote>
+      <blockquote style="border-left:2px solid var(--info);padding:4px 10px;margin:6px 0">改善提案の展開力は高いが、引き継ぎ文書が薄い。</blockquote>
+    </div></details>
+    <details><summary><b>1on1 ログ</b></summary><div class="inner">
+      <ul class="tl">
+        <li><time>03/04</time>評価前面談。定量化を指示。</li>
+        <li><time>02/18</time>昇格の壁打ち。社内副業で代替合意。</li>
+        <li><time>02/04</time>育成悩み → PM研修費用補助承認。</li>
+      </ul></div></details>
+    <div style="text-align:right;margin-top:12px">
+      <button class="btn g" onclick="closeModal()">閉じる</button>
+      <button class="btn" onclick="toast('キャリブレ会議に追加しました');closeModal()">キャリブレに追加</button>
+    </div>
+  `;
+  $("#modal").classList.add("show");
+}
+function closeModal(){$("#modal").classList.remove("show")}
+$("#modal").onclick=e=>{if(e.target.id==="modal")closeModal()};
+window.closeModal=closeModal;
+
+// 全選択
+$("#selAll").addEventListener("change",e=>{
+  $$("#empTbody input[type=checkbox]").forEach(c=>c.checked=e.target.checked);
+});
+
+// CSV出力
+$("#csvBtn").onclick=()=>{
+  const hdr=["id","name","dept","role","grade","join","mbo","value","sum","rank","box","promo","payDelta","status"];
+  const rows=EMPS.map(e=>[e.id,e.name,e.dept,e.role,e.g,e.join,e.mbo,e.val,e.sum,e.rank,e.box,e.promo,e.pay,e.status]);
+  const csv="\uFEFF"+hdr.join(",")+"\n"+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+  const blob=new Blob([csv],{type:"text/csv"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download=`eval_${new Date().toISOString().slice(0,10)}.csv`;a.click();
+  toast("CSVをダウンロードしました");
+};
+$("#sendCal").onclick=()=>{
+  const n=$$("#empTbody input[type=checkbox]:checked").length;
+  if(!n){toast("対象者を選択してください");return}
+  toast(`キャリブレ会議に ${n}名 を送信しました`);
+};
+
+// ================= 報酬 =================
+function renderPay(){
+  const b=parseFloat($("#pBonus").value)||4.2;
+  const m=parseFloat($("#pMul").value)||1.0;
+  let total=0;
+  $("#payT").innerHTML=PAY.map(p=>{
+    const d=(p.d*m).toFixed(2);total+=p.d*m;
+    return `<tr><td><b>${p.rank}</b></td><td>${p.up}</td><td>${p.bo}</td><td class="num">${p.n}</td><td class="num ${d>0?"val-ok":d<0?"val-ng":""}">${d>0?"+":""}¥${d}M</td></tr>`;
+  }).join("");
+  $("#payTotal").textContent=`月額合計 ${total>0?"+":""}¥${total.toFixed(1)}M / 年換算 ¥${(total*12).toFixed(0)}M / 賞与プール ¥${(b*75).toFixed(0)}M`;
+}
+$("#reCalc").onclick=renderPay;
+
+// ================= 設定 =================
+function updW(){
+  const a=+$("#wMBO").value,b=+$("#wVal").value;
+  $("#wMBOv").textContent=a;$("#wValv").textContent=b;
+  const s=a+b;$("#wSum").textContent=s;
+  $("#wSum").className=s===100?"":"val-warn";
+}
+$("#wMBO").oninput=updW;$("#wVal").oninput=updW;
+
+// ================= キャリブレ承認 =================
+document.addEventListener("click",e=>{
+  if(e.target.matches("[data-ap]")){
+    e.target.textContent="承認済";e.target.disabled=true;e.target.classList.remove("g");
+    e.target.style.background="var(--ok)";e.target.style.color="#062d12";
+    toast("キャリブレ項目を承認しました");
+  }
+});
+
+// ================= グレードピル =================
+$("#gradePills").addEventListener("click",e=>{
+  if(e.target.dataset.g){
+    e.target.classList.toggle("brand");
+    toast(`G フィルタ: ${e.target.dataset.g}`);
+  }
+});
+
+// ================= 初期化 =================
+function init(){
+  const s=getState();
+  if(s.tab)switchTab(s.tab);
+  if(s.q)$("#q").value=s.q;
+  if(s.d)$("#fDept").value=s.d;
+  if(s.g)$("#fGrade").value=s.g;
+  if(s.r)$("#fRank").value=s.r;
+  if(s.s)$("#fStatus").value=s.s;
+  renderDept();renderEmps();renderPay();
+  $("#shareUrl").value=location.href;
+  $("#asof").textContent=new Date().toLocaleString("ja-JP");
+}
+init();
+</script>
+</body>
+</html>

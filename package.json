@@ -1,0 +1,10 @@
+{
+  "name": "leverages-hr-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Leverages HR evaluation dashboard prototype",
+  "scripts": {
+    "dev": "npx serve .",
+    "build": "echo 'static site - no build needed'"
+  }
+}
